@@ -11,6 +11,10 @@ const WebGLGlobe = dynamic(() => import('./WebGLGlobe'), { ssr: false });
 const byId = new Map(cities.map((c) => [c.id, c]));
 const markerById = new Map(GLOBE_MARKERS.map((m) => [m.id, m]));
 const DEFAULT_STATUS = 'Pick a city to see how our clocks line up.';
+/** Phones: how long after load before the WebGL globe may start. */
+const PHONE_SETTLE_MS = 3000;
+/** Phones: no scrolling or tapping for this long before the WebGL globe starts. */
+const INPUT_QUIET_MS = 1200;
 
 type Mode = 'static' | 'webgl';
 type Pinned = { id: string; source: 'list' | 'globe' } | null;
@@ -51,34 +55,83 @@ export function HeroGlobe({ staticGlobe }: { staticGlobe: ReactNode }) {
   const [pinned, setPinned] = useState<Pinned>(null);
 
   // Upgrade to WebGL after first paint, once the hero is in view and the browser is idle.
+  // Starting WebGL compiles shaders in one long main-thread task. On phones that task
+  // waits until the page has settled (a few seconds after load, and not while the
+  // visitor is scrolling or tapping), or runs at once when the visitor touches the globe.
   useEffect(() => {
     if (prefersStatic()) return;
     const stage = stageRef.current;
     if (!stage) return;
-    let cancelled = false;
-    let idleHandle = 0;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    const upgrade = () => {
-      if (!cancelled && hasWebGL()) setMode('webgl');
+    const phone =
+      window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 768;
+    const settleMs = phone ? PHONE_SETTLE_MS : 0;
+
+    let cancelled = false;
+    let done = false;
+    let inView = false;
+    let settled = false;
+    let lastInput = 0;
+    let idleHandle = 0;
+    let timer = 0;
+
+    const upgrade = (touched: boolean) => {
+      if (cancelled || done || (!touched && !inView)) return;
+      done = true;
+      cleanup();
+      if (hasWebGL()) setMode('webgl');
     };
-    const whenIdle = () => {
-      if (w.requestIdleCallback) idleHandle = w.requestIdleCallback(upgrade, { timeout: 3000 });
-      else idleHandle = window.setTimeout(upgrade, 1500);
+    const tryUpgrade = () => {
+      if (cancelled || done || !inView || !settled) return;
+      const quietFor = performance.now() - lastInput;
+      if (phone && quietFor < INPUT_QUIET_MS) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(tryUpgrade, INPUT_QUIET_MS - quietFor + 50);
+        return;
+      }
+      if (w.cancelIdleCallback) w.cancelIdleCallback(idleHandle);
+      if (w.requestIdleCallback) idleHandle = w.requestIdleCallback(() => upgrade(false), { timeout: 3000 });
+      else idleHandle = window.setTimeout(() => upgrade(false), 1500);
     };
+    const onLoad = () => {
+      timer = window.setTimeout(() => {
+        settled = true;
+        tryUpgrade();
+      }, settleMs);
+    };
+    const onInput = () => {
+      lastInput = performance.now();
+    };
+    const onTouchGlobe = () => upgrade(true);
+
     const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      if (document.readyState === 'complete') whenIdle();
-      else window.addEventListener('load', whenIdle, { once: true });
+      inView = entry.isIntersecting;
+      tryUpgrade();
     });
     io.observe(stage);
+    if (document.readyState === 'complete') onLoad();
+    else window.addEventListener('load', onLoad, { once: true });
+    if (phone) {
+      window.addEventListener('scroll', onInput, { passive: true });
+      window.addEventListener('pointerdown', onInput, { passive: true });
+      stage.addEventListener('pointerdown', onTouchGlobe, { passive: true });
+    }
+
+    function cleanup() {
+      io.disconnect();
+      window.removeEventListener('load', onLoad);
+      window.removeEventListener('scroll', onInput);
+      window.removeEventListener('pointerdown', onInput);
+      stage?.removeEventListener('pointerdown', onTouchGlobe);
+      window.clearTimeout(timer);
+    }
+
     return () => {
       cancelled = true;
-      io.disconnect();
-      window.removeEventListener('load', whenIdle);
+      cleanup();
       if (w.cancelIdleCallback) w.cancelIdleCallback(idleHandle);
       window.clearTimeout(idleHandle);
     };
