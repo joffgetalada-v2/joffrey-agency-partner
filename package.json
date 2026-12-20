@@ -1,0 +1,44 @@
+{
+  "name": "joffrey-agency-partner",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "pdf": "node scripts/pdf.mjs",
+    "generate:globe": "node scripts/generate-globe.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "audit": "node scripts/audit.mjs",
+    "audit:responsive": "node scripts/audit-responsive.mjs",
+    "audit:lighthouse": "node scripts/audit-lighthouse.mjs",
+    "audit:a11y": "node scripts/audit-a11y.mjs",
+    "audit:links": "node scripts/audit-links.mjs",
+    "audit:seo": "node scripts/audit-seo.mjs",
+    "audit:content": "node scripts/audit-content.mjs",
+    "audit:fallbacks": "node scripts/audit-fallbacks.mjs"
+  },
+  "dependencies": {
+    "cobe": "^2.2.1",
+    "geist": "^1.10.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "chrome-launcher": "^1.2.3",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "lighthouse": "^13.9.1",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^5"
+  }
+}
