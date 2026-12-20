@@ -43,3 +43,6 @@ next-env.d.ts
 # audit output and local review notes
 /audit/
 REVIEW-NOTES.md
+
+# Markdown stays local (briefs, notes, agent instructions, README)
+*.md
