@@ -23,7 +23,7 @@
 
   --container: 85rem;
   --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
-  --section-y: clamp(3.5rem, 2rem + 4vw, 6.5rem);
+  --section-y: clamp(3.25rem, 2rem + 4vw, 6.5rem);
   --header-h: 4rem;
   --radius: 18px;
   --radius-sm: 10px;

@@ -89,11 +89,12 @@ measureGallery();
 M.nights=nights.map(function(n){var t=top(n);return [t,t+n.offsetHeight];});
 M.ctaAt=heroActions?top(heroActions)+heroActions.offsetHeight-M.hh:0;
 M.max=Math.max(1,root.scrollHeight-M.vh);
-/* Journey: a panel takes focus as it crosses 70% of the screen; if the last
+/* Journey: a panel takes focus once its top is 16rem above the bottom of the
+   screen (about one panel's height, so it is nearly all in view); if the last
    one would only get there after the globe lets go, the points are squeezed
    so every region gets its turn while the globe is pinned. */
 J.on=!!jSticky&&!reduce&&w.getComputedStyle(jSticky).position==='sticky';
-if(J.on&&panels.length){var L=M.vh*0.7;var at=panels.map(function(p){return top(p)-L;});
+if(J.on&&panels.length){var rem=parseFloat(w.getComputedStyle(root).fontSize)||16;var L=Math.max(M.vh*0.5,M.vh-16*rem);var at=panels.map(function(p){return top(p)-L;});
 var release=top(jSticky.parentNode)+jSticky.parentNode.offsetHeight-M.vh-40;var a0=at[0],an=at[at.length-1];
 if(an>release&&release>a0+90){at=at.map(function(a){return a0+(a-a0)*(release-a0)/(an-a0);});}J.at=at;}
 else if(journey&&J.region!==null)setRegion(null);
@@ -120,7 +121,8 @@ if(J.on){var r=null;for(var j=0;j<J.at.length;j++){if(y>=J.at[j])r=panels[j].get
 if(S.on){var n=steps.length,P=clamp((y-S.start)/S.len,0,1),a=Math.min(n-1,Math.floor(P*n));
 if(a!==S.step){S.step=a;story.setAttribute('data-step',String(a));steps.forEach(function(s,k){s.classList.toggle('is-active',k===a);});}
 var Ps=P.toFixed(3);if(Ps!==S.P){S.P=Ps;stage.style.setProperty('--P',Ps);}
-scenes.forEach(function(sc,k){var p=k<a?1:k>a?0:clamp((P*n-a)/0.85,0,1);var v=p.toFixed(3);if(S.ps[k]!==v){S.ps[k]=v;sc.style.setProperty('--p',v);}});}
+/* The first scene starts acting while the stage scrolls in, so it is never seen empty. */
+scenes.forEach(function(sc,k){var p=k<a?1:k>a?0:k===0?clamp((y-S.start+M.vh*0.5)/(M.vh*0.5+0.85*S.len/n),0,1):clamp((P*n-a)/0.85,0,1);var v=p.toFixed(3);if(S.ps[k]!==v){S.ps[k]=v;sc.style.setProperty('--p',v);}});}
 if(G.on){var x=-Math.round(clamp((y-G.start)/G.scroll,0,1)*G.travel);if(x!==G.x){G.x=x;track.style.transform='translate3d('+x+'px,0,0)';}}
 if(T.on){var c=y+M.vh/2,best=null,bd=M.vh*0.22;for(var t=0;t<T.c.length;t++){var dd=Math.abs(T.c[t]-c);if(dd<bd){bd=dd;best=tiles[t];}}
 if(best!==T.open){if(T.open)setTile(T.open,false);if(best)setTile(best,true);T.open=best;}}
@@ -136,8 +138,9 @@ w.addEventListener('load',remeasure);
 if('ResizeObserver' in w){new ResizeObserver(remeasure).observe(d.body);}
 if(d.fonts&&d.fonts.ready)d.fonts.ready.then(remeasure);
 
-/* Keyboard in the pinned gallery: bring the focused card into view. */
+/* Keyboard in the pinned gallery: bring a focused card that is off to the side into view. */
 if(gal)gal.addEventListener('focusin',function(e){if(!G.on||!e.target.closest)return;var card=e.target.closest('.work-card');if(!card)return;
+var cr=card.getBoundingClientRect();if(cr.left>=0&&cr.right<=w.innerWidth)return;
 var want=clamp(card.offsetLeft-(gSticky.clientWidth-card.offsetWidth)/2,0,G.travel);w.scrollTo({top:Math.round(G.start+want/G.travel*G.scroll),behavior:'instant'});});
 
 /* Clicks: Services examples and the FAQ. */
@@ -146,10 +149,12 @@ var b=e.target.closest('.tile-toggle');
 if(b){var t=b.closest('.tile');if(!t)return;var open=t.getAttribute('data-open')!=='true';if(T.on||T.open){T.on=false;T.user=true;if(T.open&&T.open!==t)setTile(T.open,false);T.open=null;}setTile(t,open);return;}
 var s=e.target.closest('.faq-item > summary');if(!s||reduce)return;var det=s.parentNode,body=det.querySelector('.faq-body');if(!body||!body.animate)return;
 /* A second click while it moves turns it round from where it is. */
-e.preventDefault();var opening=det._dir?det._dir==='close':!det.open;var from=det.open?body.offsetHeight:0;
+e.preventDefault();var opening=det._dir?det._dir==='close':!det.open;
+var from=det.open?body.offsetHeight:0,fromPad=det.open?w.getComputedStyle(body).paddingBottom:'0px';
 if(det._a){det._a.onfinish=null;det._a.cancel();}
-det.open=true;var to=opening?body.offsetHeight:0;det._dir=opening?'open':'close';det.classList.add('is-animating');
-var an=body.animate([{height:from+'px',opacity:opening?0:1},{height:to+'px',opacity:opening?1:0}],{duration:opening?320:260,easing:opening?'cubic-bezier(.2,0,0,1)':'cubic-bezier(.4,0,.2,1)'});
+det.open=true;var full=body.offsetHeight,pad=w.getComputedStyle(body).paddingBottom;det._dir=opening?'open':'close';det.classList.add('is-animating');
+/* The bottom padding moves with the height, so nothing is left to jump at either end. */
+var an=body.animate([{height:from+'px',paddingBottom:fromPad,opacity:opening?0:1},{height:(opening?full:0)+'px',paddingBottom:opening?pad:'0px',opacity:opening?1:0}],{duration:opening?320:260,easing:opening?'cubic-bezier(.2,0,0,1)':'cubic-bezier(.4,0,.2,1)'});
 det._a=an;an.onfinish=function(){det._a=null;det._dir=null;det.classList.remove('is-animating');if(!opening)det.open=false;};
 });
 })();`;
