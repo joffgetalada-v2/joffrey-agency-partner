@@ -337,8 +337,8 @@
   /* --- Services ------------------------------------------------------------- */
   .bento {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 1.8mm 6mm !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1.8mm 4mm !important;
   }
 
   .tile {
@@ -395,6 +395,8 @@
     min-height: 0 !important;
     padding: 0 !important;
     border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
     opacity: 1 !important;
   }
 
