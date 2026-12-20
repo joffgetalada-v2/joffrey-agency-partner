@@ -192,9 +192,16 @@ button {
   padding-inline: var(--gutter);
 }
 
+/* Anchors land just under the sticky header through html's scroll-padding-top. */
 .section {
   padding-block: var(--section-y);
-  scroll-margin-top: var(--header-h);
+}
+
+/* Phones in landscape: less vertical padding, so a section's heading shows on arrival. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --section-y: clamp(3rem, 2rem + 3vw, 4.5rem);
+  }
 }
 
 .section + .section {

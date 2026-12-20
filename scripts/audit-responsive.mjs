@@ -324,7 +324,7 @@ async function runCase(browser, vp, mode) {
   if (pageFacts.smallTargets.length) problems.push(`tap targets under 44 px: ${pageFacts.smallTargets.join('; ')}`);
 
   const anchor = await checkAnchor(page);
-  if (!anchor.ok) problems.push(`#how-it-works heading hidden under the header (${JSON.stringify(anchor)})`);
+  if (!anchor.ok) problems.push(`after the "See how it works" jump, the heading is under the header or below the top half (${JSON.stringify(anchor)})`);
 
   if (!skipShots) {
     await page.evaluate(() => {
