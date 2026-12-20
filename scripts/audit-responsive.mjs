@@ -125,10 +125,13 @@ function measurePage(touch) {
   const overflowX = doc.scrollWidth > width || document.body.scrollWidth > width || offenders.length > 0;
 
   // Text that runs past the edge of a box that clips it. Decoration that is clipped on
-  // purpose (the tile art, the globe glow) isn't text, so it doesn't count.
+  // purpose (the globe glow) isn't text, so it doesn't count. The Recent work row
+  // scrolls sideways on purpose (swipe on phones, pinned on desktop), so its frame
+  // is skipped; each card is still checked on its own.
   const clipped = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest('.sr-only, .skip-link, .nav-long, svg')) continue;
+    if (el.matches('.gallery-sticky, .gallery-track')) continue;
     const s = getComputedStyle(el);
     if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
     if (!visible(el)) continue;
@@ -196,8 +199,19 @@ function overlapArea(a, b) {
 async function scrollThrough(page) {
   // Step through the page like a reader; record the story step seen at each stop and
   // confirm every scroll lands where it was sent (nothing traps the scroll).
-  const { height, vh } = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, vh: innerHeight }));
-  const step = Math.max(160, Math.round(vh * 0.45));
+  const { height, vh, perStep } = await page.evaluate(() => {
+    // Scroll that one story step gets while the stage is pinned (the story's
+    // progress is shared evenly between its four steps).
+    const stage = document.querySelector('.story-stage');
+    const pinned = stage && getComputedStyle(stage).position === 'sticky' && getComputedStyle(stage).display !== 'none';
+    return {
+      height: document.documentElement.scrollHeight,
+      vh: innerHeight,
+      perStep: pinned ? (stage.parentElement.offsetHeight - stage.offsetHeight) / 4 : Infinity,
+    };
+  });
+  // Sample finer than one story step, so a continuous scroll's every step is seen.
+  const step = Math.max(80, Math.min(Math.round(vh * 0.45), Math.floor(perStep * 0.8)));
   const steps = new Set();
   let trapped = null;
   for (let y = 0; y <= height; y += step) {

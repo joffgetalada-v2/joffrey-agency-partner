@@ -1,6 +1,7 @@
 // Content audit: no leftover markers ([JOFFREY, TODO, lorem, placeholder) in the
 // shipped source or on the page, modest availability wording only, no invented
-// prices, and the testimonials section hidden while content/testimonials.json is empty.
+// prices (an empty price shows no price line), and the testimonials section
+// hidden while content/testimonials.json is empty.
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { launchBrowser } from './lib/browser.mjs';
@@ -66,15 +67,22 @@ try {
   pageFacts.usually = (allText.match(/\busually\b/gi) || []).length;
   pageFacts.often = (allText.match(/\boften\b/gi) || []).length;
 
-  // Prices: empty in content/offers.ts means "Ask for a quote" on every card.
+  // Prices: an empty price in content/offers.ts shows no price line at all (the
+  // card's button does the asking); a filled one shows as "From {price}".
   const offerSource = await readFile('content/offers.ts', 'utf8');
-  const emptyPrices = (offerSource.match(/price:\s*''/g) || []).length;
-  const quotes = await page.locator('.offer-price').allTextContents();
-  pageFacts.offerPrices = quotes;
-  if (emptyPrices && quotes.filter((q) => q === 'Ask for a quote').length !== emptyPrices) {
-    problems.push(`expected ${emptyPrices} "Ask for a quote" labels, found ${quotes.join(' | ')}`);
+  const allPrices = [...offerSource.matchAll(/price:\s*'([^']*)'/g)].map((m) => m[1].trim());
+  const filled = allPrices.filter(Boolean);
+  const shownPrices = (await page.locator('.offer-price').allTextContents()).map((t) => t.trim());
+  pageFacts.offerPrices = { inSource: allPrices, onPage: shownPrices };
+  if (shownPrices.length !== filled.length) {
+    problems.push(`content/offers.ts fills ${filled.length} price(s) but the page shows ${shownPrices.length}: ${shownPrices.join(' | ')}`);
   }
-  if (/[£$€]\s?\d/.test(screenText) && emptyPrices === quotes.length) problems.push('a price appears on the page while content/offers.ts has none');
+  for (const text of shownPrices) {
+    if (!/^From \S/.test(text)) problems.push(`price line "${text}" should read "From {price}"`);
+  }
+  const offerText = (await page.locator('.offer').allInnerTexts()).join('\n');
+  if (/ask for a quote/i.test(offerText)) problems.push('an offer card still says "Ask for a quote"');
+  if (/[£$€]\s?\d/.test(screenText) && !filled.length) problems.push('a price appears on the page while content/offers.ts has none');
 
   // Testimonials: hidden while the JSON is empty.
   const testimonials = JSON.parse(await readFile('content/testimonials.json', 'utf8'));
@@ -89,7 +97,7 @@ try {
 await mkdir('audit', { recursive: true });
 await writeFile(join('audit', 'content.json'), JSON.stringify({ pageFacts, problems }, null, 2));
 console.log(`source files scanned in ${SHIPPED.join(', ')}; "usually" ×${pageFacts.usually}, "often" ×${pageFacts.often}`);
-console.log(`offer prices: ${pageFacts.offerPrices?.join(' | ')}; testimonials: ${JSON.stringify(pageFacts.testimonials)}`);
+console.log(`offer prices: ${pageFacts.offerPrices?.onPage?.join(' | ') || 'none shown'} (${pageFacts.offerPrices?.inSource?.filter(Boolean).length ?? 0} filled in content/offers.ts); testimonials: ${JSON.stringify(pageFacts.testimonials)}`);
 for (const p of problems) console.log(`FAIL ${p}`);
 console.log(`\nContent: ${problems.length ? `${problems.length} problem(s)` : 'pass'}.`);
 process.exitCode = problems.length ? 1 : 0;

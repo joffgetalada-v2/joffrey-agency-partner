@@ -1,8 +1,8 @@
 // Accessibility audit:
 //  1. axe-core on desktop, mobile and reduced motion, before and after opening
-//     every FAQ item, tile example and city (zero serious or critical issues).
-//  2. Keyboard: tab order, visible focus, skip link, city list, accordion and
-//     tile toggles all work from the keyboard.
+//     every FAQ item and tile example (zero serious or critical issues).
+//  2. Keyboard: tab order, visible focus, skip link, accordion, tile toggles and
+//     the Recent work gallery (every card's link) all work from the keyboard.
 //  3. Contrast of the brand colour pairs, including the dark hero, against
 //     WCAG AA (axe can't measure text over the hero's gradients).
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -62,10 +62,8 @@ async function axePass(browser, label, contextOptions) {
   for (const toggle of await page.locator('.tile-toggle').all()) {
     if (await toggle.isVisible()) await toggle.click();
   }
-  const city = page.locator('.city-btn').first();
-  if (await city.isVisible()) await city.click();
-  await page.waitForTimeout(500);
-  await runAxe(page, `${label} (FAQ, examples and a city open)`);
+  await page.waitForTimeout(600);
+  await runAxe(page, `${label} (FAQ and examples open)`);
   await context.close();
 }
 
@@ -129,8 +127,8 @@ async function keyboardPass(browser) {
   }
   const count = (cls) => stops.filter((s) => s.cls.split(' ').includes(cls)).length;
   const expected = {
-    'city-btn': await page.locator('.city-btn').count(),
     'tile-toggle': await page.locator('.tile-toggle').count(),
+    'work-link': await page.locator('.work-link').count(),
   };
   for (const [cls, n] of Object.entries(expected)) {
     if (count(cls) !== n) problems.push(`keyboard: reached ${count(cls)} of ${n} .${cls} elements`);
@@ -138,7 +136,7 @@ async function keyboardPass(browser) {
   const summaries = stops.filter((s) => s.tag === 'summary').length;
   const faqCount = await page.locator('.faq-item summary').count();
   if (summaries !== faqCount) problems.push(`keyboard: reached ${summaries} of ${faqCount} FAQ questions`);
-  report.keyboard.summary = { stops: stops.length, cities: count('city-btn'), tileToggles: count('tile-toggle'), faq: summaries };
+  report.keyboard.summary = { stops: stops.length, tileToggles: count('tile-toggle'), workLinks: count('work-link'), faq: summaries };
 
   // Skip link moves focus to the main content.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -148,30 +146,23 @@ async function keyboardPass(browser) {
   const afterSkip = await page.evaluate(() => document.activeElement?.id);
   if (afterSkip !== 'main') problems.push(`keyboard: skip link moved focus to "${afterSkip}" instead of #main`);
 
-  // City list: Enter and Space select a city and announce it.
-  const city = page.locator('.city-btn').nth(1);
-  const before = await page.locator('.globe-status').textContent();
-  await city.focus();
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(200);
-  const pressed = await city.getAttribute('aria-pressed');
-  const after = await page.locator('.globe-status').textContent();
-  if (pressed !== 'true') problems.push('keyboard: Enter on a city button did not select it');
-  if (after === before) problems.push('keyboard: selecting a city did not update the live status text');
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(200);
-  if ((await city.getAttribute('aria-pressed')) !== 'false') problems.push('keyboard: Space on the selected city did not unselect it');
-
-  // Accordion: Enter opens and closes, Space opens.
+  // Accordion: Enter opens and closes, Space opens. Answers animate their
+  // height (about 0.3 s), so each check waits for that to finish.
   const summary = page.locator('.faq-item summary').first();
   const item = page.locator('.faq-item').first();
+  const settle = () => page.waitForTimeout(450);
   await summary.focus();
   await page.keyboard.press('Enter');
+  await settle();
   if (!(await item.evaluate((d) => d.open))) problems.push('keyboard: Enter did not open the first FAQ item');
   await page.keyboard.press('Enter');
+  await settle();
   if (await item.evaluate((d) => d.open)) problems.push('keyboard: Enter did not close the first FAQ item');
   await page.keyboard.press('Space');
+  await settle();
   if (!(await item.evaluate((d) => d.open))) problems.push('keyboard: Space did not open the first FAQ item');
+  const focusKept = await summary.evaluate((el) => el === document.activeElement);
+  if (!focusKept) problems.push('keyboard: focus left the FAQ question while its answer animated');
 
   // Tile example toggle.
   const toggle = page.locator('.tile-toggle').first();
@@ -181,7 +172,7 @@ async function keyboardPass(browser) {
   await page.keyboard.press('Enter');
   if ((await toggle.getAttribute('aria-expanded')) !== 'false') problems.push('keyboard: Enter did not close a tile example');
 
-  console.log(`keyboard: ${stops.length} tab stops, ${count('city-btn')} cities, ${summaries} FAQ questions`);
+  console.log(`keyboard: ${stops.length} tab stops, ${count('work-link')} gallery links, ${summaries} FAQ questions`);
   await context.close();
 }
 

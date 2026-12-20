@@ -5,7 +5,8 @@
 //   npm run audit -- --skip-build  reuse the current .next build
 //
 // Checks, in order: lint, type-check, build, responsive (all viewports, normal and
-// reduced motion), Lighthouse, accessibility, links, SEO, content, fallbacks, PDF.
+// reduced motion), scroll (slow scroll at three sizes, normal and reduced motion),
+// Lighthouse, accessibility, links, SEO, content, fallbacks, PDF.
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -51,6 +52,7 @@ if (built) {
   const env = { AUDIT_URL: BASE_URL };
   try {
     await run('Responsive', ...node('audit-responsive.mjs'), env);
+    await run('Scroll', ...node('audit-scroll.mjs'), env);
     await run('Lighthouse', ...node('audit-lighthouse.mjs'), env);
     await run('Accessibility', ...node('audit-a11y.mjs'), env);
     await run('Links', ...node('audit-links.mjs'), env);
