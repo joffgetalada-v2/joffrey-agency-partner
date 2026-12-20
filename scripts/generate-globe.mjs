@@ -132,8 +132,36 @@ const MARKERS = CITIES.map((c) => {
   return { id: c.id, x: +sx.toFixed(1), y: +sy.toFixed(1), visible: q.z >= 0 };
 });
 
-// --- 6. Arcs (quadratic Bézier lifted above the surface, like cobe) --------
 const cebu = CITIES[0];
+
+// --- 5b. Region views for the globe journey --------------------------------
+// One view per panel of the journey, centred between Cebu and the region so
+// both ends of its arcs sit on the visible side of the globe. Keep the city
+// lists in sync with `regions` in config/availability.ts.
+const REGIONS = [
+  { id: 'uk', cities: ['london', 'manchester'] },
+  { id: 'anz', cities: ['sydney', 'melbourne', 'auckland'] },
+  { id: 'us', cities: ['new-york'] },
+];
+const cityById = new Map(CITIES.map((c) => [c.id, c]));
+const normalise = (v) => {
+  const len = hypot(...v);
+  return v.map((x) => x / len);
+};
+const addVec = (a, b) => a.map((v, i) => v + b[i]);
+const REGION_VIEWS = Object.fromEntries(
+  REGIONS.map((region) => {
+    const centroid = normalise(region.cities.map((id) => to3D(cityById.get(id).location)).reduce(addVec, [0, 0, 0]));
+    const mid = normalise(addVec(centroid, to3D(cebu.location)));
+    const latRad = Math.asin(mid[1]);
+    const lonRad = atan2(mid[2], -mid[0]) + PI; // inverse of to3D
+    const phi = -PI / 2 - lonRad;
+    const theta = Math.min(0.85, Math.max(-0.55, latRad * 0.75));
+    return [region.id, { phi: +phi.toFixed(6), theta: +theta.toFixed(6) }];
+  }),
+);
+
+// --- 6. Arcs (quadratic Bézier lifted above the surface, like cobe) --------
 const ARCS = CITIES.slice(1).map((c) => {
   const a = to3D(cebu.location);
   const b = to3D(c.location);
@@ -181,6 +209,9 @@ export const GLOBE_MARKER_ELEVATION = ${MARKER_ELEVATION};
 export const GLOBE_ARC_HEIGHT = ${ARC_HEIGHT};
 
 export const GLOBE_MARKERS: ReadonlyArray<{ id: string; x: number; y: number; visible: boolean }> = ${JSON.stringify(MARKERS)};
+
+/** Globe journey: the view for each panel (UK and Europe, Australia and NZ, the US). */
+export const GLOBE_REGION_VIEWS: Readonly<Record<'uk' | 'anz' | 'us', { phi: number; theta: number }>> = ${JSON.stringify(REGION_VIEWS)};
 `;
 
 const dots = `${header}// Land dots (grouped by depth for shading) and arcs of the static globe.

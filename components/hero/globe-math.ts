@@ -37,11 +37,6 @@ export function projectLocation(
   };
 }
 
-/** phi/theta that bring a location to the front of the globe. */
-export function anglesFor([lat, lon]: [number, number]): { phi: number; theta: number } {
-  return { phi: -PI / 2 - (lon * PI) / 180, theta: (lat * PI) / 180 };
-}
-
 /** Closest equivalent of `target` to `current`, so rotations take the short way round. */
 export function nearestAngle(current: number, target: number): number {
   const TAU = PI * 2;

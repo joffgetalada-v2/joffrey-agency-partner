@@ -23,7 +23,7 @@
 
   --container: 85rem;
   --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
-  --section-y: clamp(4.5rem, 3rem + 5vw, 8.5rem);
+  --section-y: clamp(3.5rem, 2rem + 4vw, 6.5rem);
   --header-h: 4rem;
   --radius: 18px;
   --radius-sm: 10px;
@@ -33,6 +33,7 @@
   --dur-fast: 200ms;
   --dur: 400ms;
   --dur-slow: 600ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --step-0: clamp(1rem, 0.97rem + 0.15vw, 1.125rem);
@@ -212,7 +213,7 @@ button {
   display: grid;
   gap: 1rem;
   max-width: 54rem;
-  margin-bottom: clamp(2.25rem, 1.5rem + 2.5vw, 4rem);
+  margin-bottom: clamp(2rem, 1.25rem + 2vw, 3.25rem);
 }
 
 .kicker {
@@ -231,6 +232,10 @@ button {
   width: 1.5rem;
   height: 1px;
   background: currentColor;
+}
+
+.night .kicker {
+  color: var(--gold-light);
 }
 
 .display {
@@ -404,7 +409,8 @@ button {
 }
 
 .header-nav ul,
-.header-actions {
+.header-actions,
+.header-links {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -437,6 +443,7 @@ button {
   min-height: 44px;
   padding: 0.55rem 1rem;
   font-size: 0.9375rem;
+  white-space: nowrap;
 }
 
 .site-header[data-theme='light'] .header-cta {
@@ -487,16 +494,126 @@ button {
     padding-inline: 0.45rem;
     font-size: 0.875rem;
   }
+
+  .header-cta {
+    padding-inline: 0.8rem;
+    font-size: 0.875rem;
+  }
 }
 
-@media (min-width: 1080px) {
-  .header-nav {
-    display: block;
-  }
-
+/* Without JavaScript the button simply shows from 768 px. */
+@media (min-width: 768px) {
   .header-cta {
     display: inline-flex;
     margin-left: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .header-nav {
+    display: block;
+  }
+}
+
+/* With JavaScript, "Send me a ticket" fades in once the hero's own button has
+   scrolled away. Its space is kept, so the header never changes size. */
+.js .header-cta {
+  display: inline-flex;
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    visibility 0s;
+}
+
+.js .site-header[data-cta='off'] .header-cta {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    visibility 0s linear var(--dur);
+}
+
+/* Narrow screens: the button takes the place of the portfolio and CV links. */
+@media (max-width: 767.98px) {
+  .js .header-actions {
+    display: grid;
+    align-items: center;
+    justify-items: end;
+  }
+
+  .js .header-links,
+  .js .header-cta {
+    grid-area: 1 / 1;
+  }
+
+  .js .header-links {
+    transition:
+      opacity var(--dur) var(--ease),
+      visibility 0s;
+  }
+
+  .js .site-header[data-cta='on'] .header-links {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--dur) var(--ease),
+      visibility 0s linear var(--dur);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .header-cta,
+  .js .site-header .header-cta,
+  .js .site-header .header-links {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Reading progress: a thin gold bar along the top of the header, drawn with
+   scaleX. Scroll-driven where supported; the reveal script draws it elsewhere. */
+.progress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--gold-light);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.site-header[data-theme='light'] .progress-bar {
+  background: var(--gold);
+}
+
+@supports (animation-timeline: scroll()) {
+  .progress-bar {
+    animation: progress-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    display: none;
   }
 }
 
@@ -551,7 +668,9 @@ button {
 }
 
 /* ==========================================================================
-   Reveal on scroll (progressive: content is visible without JS)
+   Reveal on scroll. Progressive: everything is visible without JS and with
+   reduced motion. Each element reveals once (the script adds .is-in and stops
+   watching it). --d staggers elements that come into view together.
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] {
@@ -560,10 +679,74 @@ button {
     transition:
       opacity var(--dur-slow) var(--ease),
       transform var(--dur-slow) var(--ease);
+    transition-delay: calc(var(--d, 0) * 90ms);
   }
 
   .js [data-reveal].is-in {
     opacity: 1;
     transform: none;
   }
+
+  /* A group stays put; its children rise one after another. */
+  .js [data-reveal='group'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .js [data-reveal='group'] > * {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity var(--dur-slow) var(--ease),
+      transform var(--dur-slow) var(--ease);
+    transition-delay: calc((var(--d, 0) + var(--c, 0)) * 90ms);
+  }
+
+  .js [data-reveal='group'] > :nth-child(2) {
+    --c: 1;
+  }
+
+  .js [data-reveal='group'] > :nth-child(3) {
+    --c: 3;
+  }
+
+  .js [data-reveal='group'] > :nth-child(n + 4) {
+    --c: 4;
+  }
+
+  .js [data-reveal='group'].is-in > * {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Split headings: each line rises inside its own mask. The script numbers
+     the lines (--l) when the heading is about to show. */
+  .js [data-reveal='group'] > [data-split] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .js [data-split] .w {
+    display: inline-block;
+    clip-path: inset(-0.2em -0.3em -0.26em -0.12em);
+  }
+
+  .js [data-split] .wi {
+    display: inline-block;
+    transform: translateY(130%);
+    transition: transform 0.9s var(--ease-out);
+    transition-delay: calc(var(--d, 0) * 90ms + var(--l, 0) * 110ms + 60ms);
+  }
+
+  .js .is-in [data-split] .wi {
+    transform: none;
+  }
+}
+
+/* Scrub progress of the "How it works" mocks: 1 (the final state) unless the
+   scroll story or a step's reveal animates it. */
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
 }

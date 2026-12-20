@@ -1,11 +1,13 @@
+import { Words } from '@/components/Words';
+
 export function AiNote() {
   return (
     <section className="section ai" id="ai" aria-labelledby="ai-title">
       <div className="container ai-inner">
-        <div className="section-head" data-reveal suppressHydrationWarning>
+        <div className="section-head" data-reveal="group" suppressHydrationWarning>
           <p className="kicker">How I use AI</p>
-          <h2 id="ai-title" className="display ai-statement">
-            AI-accelerated, human-reviewed.
+          <h2 id="ai-title" className="display ai-statement" data-split>
+            <Words text="AI-accelerated, human-reviewed" />
           </h2>
         </div>
         <div className="ai-body" data-reveal suppressHydrationWarning>

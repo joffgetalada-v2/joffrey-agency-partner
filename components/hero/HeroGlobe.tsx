@@ -1,30 +1,36 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cities } from '@/content/cities';
+import { regions, type RegionId } from '@/config/availability';
 import { GLOBE_MARKERS } from './globe-view';
-import type { GlobeActive } from './types';
 
 const WebGLGlobe = dynamic(() => import('./WebGLGlobe'), { ssr: false });
 
 const byId = new Map(cities.map((c) => [c.id, c]));
 const markerById = new Map(GLOBE_MARKERS.map((m) => [m.id, m]));
-const DEFAULT_STATUS = 'Pick a city to see how our clocks line up.';
-/** Phones: how long after load before the WebGL globe may start. */
-const PHONE_SETTLE_MS = 3000;
-/** Phones: no scrolling or tapping for this long before the WebGL globe starts. */
-const INPUT_QUIET_MS = 1200;
+const regionById = new Map(regions.map((r) => [r.id, r]));
+/** The WebGL globe only runs where the journey is pinned (1024 px and wider). */
+const WIDE = '(min-width: 1024px)';
+/**
+ * Starting WebGL compiles shaders in one long main-thread task, so it waits
+ * until the visitor has stopped scrolling for this long.
+ */
+const SCROLL_QUIET_MS = 900;
 
 type Mode = 'static' | 'webgl';
-type Pinned = { id: string; source: 'list' | 'globe' } | null;
 
-/** Static globe when motion is reduced, Save-Data is on or the device is low-end. */
+/**
+ * Static globe on phones and tablets, when motion is reduced, Save-Data is on
+ * or the device is low-end.
+ */
 function prefersStatic(): boolean {
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
   };
+  if (!window.matchMedia(WIDE).matches) return true;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
   if (nav.connection?.saveData) return true;
   if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) return true;
@@ -44,20 +50,34 @@ function hasWebGL(): boolean {
   }
 }
 
+/**
+ * The region panel in focus. The scroll script sets data-region on the
+ * journey section and fires `journey:region` on the document when it changes.
+ */
+function useRegion(): RegionId | null {
+  const [region, setRegion] = useState<RegionId | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const value = document.querySelector('[data-journey]')?.getAttribute('data-region') ?? '';
+      setRegion(regionById.has(value as RegionId) ? (value as RegionId) : null);
+    };
+    read();
+    document.addEventListener('journey:region', read);
+    return () => document.removeEventListener('journey:region', read);
+  }, []);
+  return region;
+}
+
 export function HeroGlobe({ staticGlobe }: { staticGlobe: ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>('static');
   const [webglReady, setWebglReady] = useState(false);
-  const [listHover, setListHover] = useState<string | null>(null);
-  const [listFocus, setListFocus] = useState<string | null>(null);
-  const [globeHover, setGlobeHover] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<Pinned>(null);
+  const [pointed, setPointed] = useState<string | null>(null);
+  const region = useRegion();
 
-  // Upgrade to WebGL after first paint, once the hero is in view and the browser is idle.
-  // Starting WebGL compiles shaders in one long main-thread task. On phones that task
-  // waits until the page has settled (a few seconds after load, and not while the
-  // visitor is scrolling or tapping), or runs at once when the visitor touches the globe.
+  // Upgrade to WebGL after first paint: wide screens only, once the globe is in
+  // view, the page has loaded, the visitor isn't scrolling and the browser is idle.
   useEffect(() => {
     if (prefersStatic()) return;
     const stage = stageRef.current;
@@ -66,133 +86,111 @@ export function HeroGlobe({ staticGlobe }: { staticGlobe: ReactNode }) {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    const phone =
-      window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 768;
-    const settleMs = phone ? PHONE_SETTLE_MS : 0;
 
     let cancelled = false;
     let done = false;
     let inView = false;
-    let settled = false;
-    let lastInput = 0;
+    let loaded = false;
+    let lastScroll = 0;
     let idleHandle = 0;
     let timer = 0;
 
-    const upgrade = (touched: boolean) => {
-      if (cancelled || done || (!touched && !inView)) return;
+    const quietFor = () => performance.now() - lastScroll;
+    const upgrade = () => {
+      if (cancelled || done || !inView) return;
+      if (quietFor() < SCROLL_QUIET_MS) {
+        schedule();
+        return;
+      }
       done = true;
       cleanup();
       if (hasWebGL()) setMode('webgl');
     };
-    const tryUpgrade = () => {
-      if (cancelled || done || !inView || !settled) return;
-      const quietFor = performance.now() - lastInput;
-      if (phone && quietFor < INPUT_QUIET_MS) {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(tryUpgrade, INPUT_QUIET_MS - quietFor + 50);
+    function schedule() {
+      if (cancelled || done || !inView || !loaded) return;
+      window.clearTimeout(timer);
+      const wait = SCROLL_QUIET_MS - quietFor();
+      if (wait > 0) {
+        timer = window.setTimeout(schedule, wait + 30);
         return;
       }
-      if (w.cancelIdleCallback) w.cancelIdleCallback(idleHandle);
-      if (w.requestIdleCallback) idleHandle = w.requestIdleCallback(() => upgrade(false), { timeout: 3000 });
-      else idleHandle = window.setTimeout(() => upgrade(false), 1500);
-    };
+      if (w.requestIdleCallback) {
+        w.cancelIdleCallback?.(idleHandle);
+        idleHandle = w.requestIdleCallback(upgrade, { timeout: 2000 });
+      } else {
+        timer = window.setTimeout(upgrade, 200);
+      }
+    }
     const onLoad = () => {
-      timer = window.setTimeout(() => {
-        settled = true;
-        tryUpgrade();
-      }, settleMs);
+      loaded = true;
+      schedule();
     };
-    const onInput = () => {
-      lastInput = performance.now();
+    const onScroll = () => {
+      lastScroll = performance.now();
     };
-    const onTouchGlobe = () => upgrade(true);
 
     const io = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      tryUpgrade();
+      schedule();
     });
     io.observe(stage);
     if (document.readyState === 'complete') onLoad();
     else window.addEventListener('load', onLoad, { once: true });
-    if (phone) {
-      window.addEventListener('scroll', onInput, { passive: true });
-      window.addEventListener('pointerdown', onInput, { passive: true });
-      stage.addEventListener('pointerdown', onTouchGlobe, { passive: true });
-    }
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     function cleanup() {
       io.disconnect();
       window.removeEventListener('load', onLoad);
-      window.removeEventListener('scroll', onInput);
-      window.removeEventListener('pointerdown', onInput);
-      stage?.removeEventListener('pointerdown', onTouchGlobe);
+      window.removeEventListener('scroll', onScroll);
       window.clearTimeout(timer);
+      w.cancelIdleCallback?.(idleHandle);
     }
 
     return () => {
       cancelled = true;
       cleanup();
-      if (w.cancelIdleCallback) w.cancelIdleCallback(idleHandle);
-      window.clearTimeout(idleHandle);
     };
   }, []);
 
-  const active: GlobeActive = useMemo(() => {
-    if (listHover) return { id: listHover, source: 'list' };
-    if (listFocus) return { id: listFocus, source: 'list' };
-    if (globeHover) return { id: globeHover, source: 'globe' };
-    return pinned;
-  }, [listHover, listFocus, globeHover, pinned]);
-
   const onPointCity = useCallback((id: string | null, kind: 'hover' | 'tap') => {
-    if (kind === 'hover') {
-      setGlobeHover(id);
-      return;
-    }
-    setPinned((current) => (id === null || current?.id === id ? null : { id, source: 'globe' }));
+    setPointed((current) => (kind === 'tap' && current === id ? null : id));
   }, []);
-
   const onReady = useCallback(() => setWebglReady(true), []);
 
-  const activeCity = active ? byId.get(active.id) : undefined;
-  const staticMarker = activeCity ? markerById.get(activeCity.id) : undefined;
+  // The label follows the city the visitor points at, else the region in focus.
+  const labelId = pointed ?? (region ? regionById.get(region)?.cities[0] ?? null : null);
+  const labelCity = labelId ? byId.get(labelId) : undefined;
+  const staticMarker = labelCity ? markerById.get(labelCity.id) : undefined;
   const showStaticLabel = mode === 'static' && !!staticMarker?.visible;
 
   return (
-    <figure className="globe" data-globe-mode={mode === 'webgl' && webglReady ? 'webgl' : 'static'}>
+    <div className="globe" data-globe-mode={mode === 'webgl' && webglReady ? 'webgl' : 'static'}>
       <div className="globe-stage" ref={stageRef} aria-hidden="true">
         <div className="globe-glow" />
         <div className="globe-layer globe-static" data-hidden={webglReady ? 'true' : 'false'}>
           {staticGlobe}
-          {mode === 'static' && (
-            <svg viewBox="0 0 1000 1000" className="globe-svg globe-markers" focusable="false">
-              {GLOBE_MARKERS.filter((m) => m.visible).map((m) => {
-                const city = byId.get(m.id);
-                const isActive = active?.id === m.id;
-                return (
-                  <g key={m.id}>
-                    {isActive && (
-                      <circle cx={m.x} cy={m.y} r="22" fill="none" stroke="#d6b46f" strokeWidth="2" opacity="0.85" />
-                    )}
-                    <circle cx={m.x} cy={m.y} r={city?.home ? 11 : 8} fill="#dcb874" />
-                    <circle
-                      cx={m.x}
-                      cy={m.y}
-                      r="30"
-                      fill="transparent"
-                      className="globe-marker-hit"
-                      onPointerEnter={(e) => e.pointerType === 'mouse' && setGlobeHover(m.id)}
-                      onPointerLeave={(e) => e.pointerType === 'mouse' && setGlobeHover(null)}
-                      onClick={() => onPointCity(m.id, 'tap')}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-          )}
+          <svg viewBox="0 0 1000 1000" className="globe-svg globe-markers" focusable="false">
+            {GLOBE_MARKERS.filter((m) => m.visible).map((m) => (
+              <circle
+                key={m.id}
+                className="globe-dot"
+                data-city={m.id}
+                cx={m.x}
+                cy={m.y}
+                r={byId.get(m.id)?.home ? 11 : 8}
+                fill="#dcb874"
+              />
+            ))}
+          </svg>
         </div>
         {mode === 'webgl' && (
-          <WebGLGlobe active={active} labelRef={labelRef} onPointCity={onPointCity} onReady={onReady} />
+          <WebGLGlobe
+            region={region}
+            label={labelId}
+            labelRef={labelRef}
+            onPointCity={onPointCity}
+            onReady={onReady}
+          />
         )}
         <div
           ref={labelRef}
@@ -208,36 +206,9 @@ export function HeroGlobe({ staticGlobe }: { staticGlobe: ReactNode }) {
               : undefined
           }
         >
-          {activeCity?.label}
+          {labelCity?.label}
         </div>
       </div>
-      <figcaption className="globe-caption">
-        <ul className="city-list" aria-label="Cities on the globe">
-          {cities.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                className="city-btn"
-                aria-pressed={pinned?.id === c.id}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setListHover(c.id)}
-                onPointerLeave={(e) => e.pointerType === 'mouse' && setListHover(null)}
-                onFocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) setListFocus(c.id);
-                }}
-                onBlur={() => setListFocus(null)}
-                onClick={() =>
-                  setPinned((current) => (current?.id === c.id ? null : { id: c.id, source: 'list' }))
-                }
-              >
-                {c.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="globe-status" aria-live="polite">
-          {activeCity ? activeCity.detail : DEFAULT_STATUS}
-        </p>
-      </figcaption>
-    </figure>
+    </div>
   );
 }

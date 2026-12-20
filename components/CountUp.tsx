@@ -80,7 +80,9 @@ export function CountUp({ value, suffix = '' }: { value: number; suffix?: string
   }, [value, suffix]);
 
   return (
-    <span ref={ref} className="count">
+    // data-final reserves the width of the final number (see .count::after),
+    // so nothing moves while it counts.
+    <span ref={ref} className="count" data-final={`${value}${suffix}`}>
       {`${value}${suffix}`}
     </span>
   );

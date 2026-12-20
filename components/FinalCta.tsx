@@ -1,16 +1,19 @@
 import Image from 'next/image';
 import { bookingUrl, site } from '@/config/site';
 import { ArrowRight, DownloadIcon } from '@/components/icons';
+import { Words } from '@/components/Words';
 
 export function FinalCta() {
   return (
     <section className="cta night" id="contact" aria-labelledby="cta-title">
       <Image className="cta-globe" src="/globe-dots.svg" alt="" width={1000} height={1000} unoptimized />
       <div className="container cta-inner">
-        <p className="kicker">Start here</p>
-        <h2 id="cta-title" className="display cta-title">
-          Got Shopify tickets your team can’t get to?
-        </h2>
+        <div className="cta-head" data-reveal="group" suppressHydrationWarning>
+          <p className="kicker">Start here</p>
+          <h2 id="cta-title" className="display cta-title" data-split>
+            <Words text="Got Shopify tickets your team can’t get to?" />
+          </h2>
+        </div>
         <p className="lead">
           Email me the ticket or a short brief. I’ll confirm the scope and a price or hours before I start.
         </p>

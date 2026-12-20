@@ -42,7 +42,7 @@ export const faqs: Faq[] = [
     question: 'Which time zones do you work with?',
     answer: [
       `I’m in Cebu, Philippines (GMT+8) and work with agencies in the UK, Australia, New Zealand and the US. My usual agency hours are ${agencyHours.start}–${agencyHours.end} ${agencyHours.city} time.`,
-      'GMT+8 overlaps UK mornings and sits only a few hours from Australia and New Zealand, and US teams often get overnight turnaround. The time-zone band above shows how my hours line up with yours today.',
+      'GMT+8 overlaps UK mornings and sits only a few hours from Australia and New Zealand, and US teams often get overnight turnaround. The time-zone panels at the top of this page show how my hours line up with yours today.',
     ],
   },
   {

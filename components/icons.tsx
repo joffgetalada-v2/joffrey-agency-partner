@@ -102,28 +102,28 @@ export function ServiceIcon({ name, ...props }: IconProps & { name: keyof typeof
 const promiseIcons = {
   contact: (
     <>
-      <path d="M8 12h24a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H18l-7 6v-6H8a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3Z" />
-      <path d="M33 9 9 33" />
+      <path pathLength={1} d="M8 12h24a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H18l-7 6v-6H8a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3Z" />
+      <path pathLength={1} d="M33 9 9 33" />
     </>
   ),
   nda: (
     <>
-      <path d="M11 6h14l7 7v21a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
-      <path d="M25 6v7h7M14 20h12M14 25h8" />
-      <path d="M15 31c2-2.5 3.5-2.5 4.5 0s2.5 2.5 4.5 0" />
+      <path pathLength={1} d="M11 6h14l7 7v21a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
+      <path pathLength={1} d="M25 6v7h7M14 20h12M14 25h8" />
+      <path pathLength={1} d="M15 31c2-2.5 3.5-2.5 4.5 0s2.5 2.5 4.5 0" />
     </>
   ),
   portfolio: (
     <>
-      <rect x="5" y="10" width="30" height="22" rx="3" />
-      <path d="M5 16h30" />
-      <path d="M14 21l12 7M26 21l-12 7" />
+      <rect pathLength={1} x="5" y="10" width="30" height="22" rx="3" />
+      <path pathLength={1} d="M5 16h30" />
+      <path pathLength={1} d="M14 21l12 7M26 21l-12 7" />
     </>
   ),
   keys: (
     <>
-      <circle cx="13" cy="26" r="7" />
-      <path d="M18 21 33 6M28 11l4 4M24 15l3 3" />
+      <circle pathLength={1} cx="13" cy="26" r="7" />
+      <path pathLength={1} d="M18 21 33 6M28 11l4 4M24 15l3 3" />
     </>
   ),
 } as const;

@@ -48,20 +48,23 @@
   .hero-meta,
   .kicker,
   .section-head .lead,
-  .tz-panel,
+  .journey-visual,
+  .tz,
   .story-stage,
+  .step-scene,
   .story-step .story-num,
   .tile-icon,
-  .tile-art,
-  .tile-toggle,
+  .tile-shot,
+  .tile-actions,
   .tile-example,
-  .project .text-link,
+  .work-shot,
+  .work-link,
+  .work-foot,
   .offer-includes,
   .offer .btn,
-  .offers[data-all-quote] .offer-price,
   .ai-steps,
   #faq,
-  #proof .section-head,
+  #work .section-head,
   .cta-globe,
   .cta-actions .btn,
   .cta-links,
@@ -70,9 +73,16 @@
     display: none !important;
   }
 
-  [data-reveal] {
+  /* Everything that reveals on scroll prints in its final state. */
+  [data-reveal],
+  [data-reveal='group'] > *,
+  [data-split] .wi {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  [data-split] .w {
+    clip-path: none !important;
   }
 
   a {
@@ -135,8 +145,20 @@
   }
 
   /* --- Letterhead and hero -------------------------------------------------- */
-  .hero-inner {
-    display: block !important;
+  /* The hero section and its grid step aside, so the letterhead, the hero copy
+     and the time-zone block each take their own place on the page. */
+  #top,
+  .journey-grid {
+    display: contents !important;
+  }
+
+  .print-letterhead,
+  .hero-copy {
+    grid-column: 1 / -1;
+  }
+
+  .print-letterhead {
+    order: 0;
   }
 
   .print-letterhead {
@@ -168,8 +190,11 @@
   }
 
   .hero-copy {
+    order: 1;
     gap: 1.6mm !important;
+    min-height: 0 !important;
     max-width: none !important;
+    margin: 0 0 2.4mm;
   }
 
   .hero-eyebrow {
@@ -191,11 +216,7 @@
   }
 
   /* --- Section order on paper ----------------------------------------------- */
-  #top {
-    order: 1;
-  }
-
-  #proof {
+  #work {
     order: 2;
   }
 
@@ -217,8 +238,10 @@
   }
 
   #time-zones {
+    display: block !important;
     order: 7;
     grid-column: 4 / span 3;
+    margin: 0 0 2.4mm;
   }
 
   #contact {
@@ -231,7 +254,12 @@
     grid-column: 4 / span 3;
   }
 
-  /* --- Proof: stats and projects --------------------------------------------- */
+  /* --- Recent work: stats and projects ----------------------------------------- */
+  .work-head {
+    display: block !important;
+    margin: 0 !important;
+  }
+
   .stats {
     padding-top: 2.4mm !important;
     border-top: 0.6pt solid var(--hairline) !important;
@@ -262,29 +290,46 @@
     line-height: 1.25;
   }
 
-  .projects {
+  .gallery,
+  .gallery-sticky {
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .gallery-track {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 4mm !important;
+    gap: 2mm 4mm !important;
+    width: auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
   }
 
-  .project {
+  .work-card {
+    display: block !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    overflow: visible !important;
+  }
+
+  .work-body {
     display: block !important;
     padding: 0 !important;
-    border: 0 !important;
-    background: none !important;
   }
 
-  .project-platform {
+  .work-platform {
     font-size: 7.2pt !important;
   }
 
-  .project h3 {
+  .work-card h3 {
     margin: 0.3mm 0 0.6mm;
     font-size: 12pt !important;
   }
 
-  .project p {
+  .work-body p:not(.work-platform) {
     font-size: 7.9pt;
     line-height: 1.3;
   }
@@ -374,11 +419,13 @@
   }
 
   .offer {
+    position: static !important;
     display: block !important;
     grid-column: auto !important;
     padding: 0 !important;
     border: 0 !important;
     background: none !important;
+    box-shadow: none !important;
   }
 
   .offer h3 {
@@ -457,7 +504,8 @@
     display: none !important;
   }
 
-  .cta-inner {
+  .cta-inner,
+  .cta-head {
     display: block !important;
   }
 

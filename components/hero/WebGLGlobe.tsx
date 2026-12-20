@@ -1,41 +1,70 @@
 'use client';
 
-// The WebGL globe (cobe). Loaded with next/dynamic (ssr: false) only after the
-// hero is in view and the browser is idle. Decoration only: the canvas is
-// aria-hidden and every label it shows also exists as HTML text.
+// The WebGL globe (cobe). Loaded with next/dynamic (ssr: false) only on wide
+// screens, once the page is idle and the visitor isn't scrolling. Decoration
+// only: the canvas is aria-hidden and every label it shows also exists as HTML
+// text in the region panels. As the journey's panels scroll past, the globe
+// turns to the region in focus and that region's arcs to Cebu light up.
 
 import createGlobe from 'cobe';
 import { useEffect, useRef, type RefObject } from 'react';
 import { cities } from '@/content/cities';
-import { GLOBE_ARC_HEIGHT, GLOBE_MARKER_ELEVATION, GLOBE_VIEW } from './globe-view';
-import { anglesFor, nearestAngle, projectLocation } from './globe-math';
-import type { GlobeActive } from './types';
+import { regions, type RegionId } from '@/config/availability';
+import { GLOBE_ARC_HEIGHT, GLOBE_MARKER_ELEVATION, GLOBE_REGION_VIEWS, GLOBE_VIEW } from './globe-view';
+import { nearestAngle, projectLocation } from './globe-math';
 
 type Props = {
-  active: GlobeActive;
+  region: RegionId | null;
+  /** City whose label shows (pointed at, or the region in focus). */
+  label: string | null;
   labelRef: RefObject<HTMLDivElement | null>;
   onPointCity: (id: string | null, kind: 'hover' | 'tap') => void;
   onReady: () => void;
 };
 
+type RGB = [number, number, number];
+
 const AUTO_SPEED = 0.00009; // radians per ms: about 70 s per turn
-const ROTATE_MS = 600;
+const ROTATE_MS = 900;
 const MAX_CANVAS_PX = 1600;
 const THETA_MIN = -0.55;
 const THETA_MAX = 0.85;
+const ARC: RGB = [0.76, 0.6, 0.33];
+const ARC_LIT: RGB = [0.98, 0.82, 0.5];
+const ARC_DIM: RGB = [0.36, 0.3, 0.2];
 
 const home = cities.find((c) => c.home) ?? cities[0];
 const byId = new Map(cities.map((c) => [c.id, c]));
 const others = cities.filter((c) => !c.home);
+const regionCities = new Map(regions.map((r) => [r.id, new Set(r.cities)]));
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 type Anim = { fromPhi: number; toPhi: number; fromTheta: number; toTheta: number; start: number };
 
-export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: Props) {
+function arcsFor(region: RegionId | null, intro: number) {
+  const lit = region ? regionCities.get(region) : undefined;
+  return others.map((c, i) => ({
+    from: home.location,
+    to: c.location,
+    color: lit ? (lit.has(c.id) ? ARC_LIT : ARC_DIM) : ARC,
+    progress: clamp((intro - i * 0.08) / 0.6, 0, 1),
+  }));
+}
+
+function markersFor(region: RegionId | null) {
+  const lit = region ? regionCities.get(region) : undefined;
+  return cities.map((c) => ({
+    location: c.location,
+    size: c.home ? 0.06 : lit?.has(c.id) ? 0.056 : 0.042,
+  }));
+}
+
+export default function WebGLGlobe({ region, label, labelRef, onPointCity, onReady }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<GlobeActive>(active);
+  const labelIdRef = useRef<string | null>(label);
+  const regionRef = useRef<RegionId | null>(region);
   const callbacks = useRef({ onPointCity, onReady });
   const stateRef = useRef({
     phi: GLOBE_VIEW.phi as number,
@@ -43,30 +72,31 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
     vel: 0,
     dragging: false,
     hovering: false,
+    styleDirty: false,
     anim: null as Anim | null,
   });
 
   useEffect(() => {
     callbacks.current = { onPointCity, onReady };
+    labelIdRef.current = label;
   });
 
-  // Rotate to a city picked from the list (not when pointing at the globe itself).
+  // Turn to the region in focus, and light up its arcs.
   useEffect(() => {
-    activeRef.current = active;
-    if (!active || active.source !== 'list') return;
-    const city = byId.get(active.id);
-    if (!city) return;
+    regionRef.current = region;
     const st = stateRef.current;
-    const target = anglesFor(city.location);
+    st.styleDirty = true;
+    if (!region) return;
+    const view = GLOBE_REGION_VIEWS[region];
     st.vel = 0;
     st.anim = {
       fromPhi: st.phi,
-      toPhi: nearestAngle(st.phi, target.phi),
+      toPhi: nearestAngle(st.phi, view.phi),
       fromTheta: st.theta,
-      toTheta: clamp(target.theta * 0.65, THETA_MIN, THETA_MAX),
+      toTheta: clamp(view.theta, THETA_MIN, THETA_MAX),
       start: performance.now(),
     };
-  }, [active]);
+  }, [region]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -77,18 +107,9 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
 
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    const phone = coarse && Math.min(window.screen.width, window.screen.height) < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let size = host.clientWidth || 480;
     const drawSize = () => Math.max(1, Math.floor(Math.min(size, MAX_CANVAS_PX / dpr)));
-
-    const arcsAt = (p: number) =>
-      others.map((c, i) => ({
-        from: home.location,
-        to: c.location,
-        progress: clamp((p - i * 0.08) / 0.6, 0, 1),
-      }));
 
     const globe = createGlobe(canvas, {
       devicePixelRatio: dpr,
@@ -105,12 +126,12 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
       baseColor: [0.3, 0.285, 0.258],
       markerColor: [0.86, 0.71, 0.44],
       glowColor: [0.2, 0.18, 0.14],
-      arcColor: [0.76, 0.6, 0.33],
+      arcColor: ARC,
       arcWidth: 0.55,
       arcHeight: GLOBE_ARC_HEIGHT,
       markerElevation: GLOBE_MARKER_ELEVATION,
-      markers: cities.map((c) => ({ location: c.location, size: c.home ? 0.06 : 0.042 })),
-      arcs: arcsAt(0),
+      markers: markersFor(regionRef.current),
+      arcs: arcsFor(regionRef.current, 0),
       opacity: 0.95,
     });
 
@@ -125,8 +146,8 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
     const placeLabel = () => {
       const el = labelRef.current;
       if (!el) return;
-      const act = activeRef.current;
-      const city = act ? byId.get(act.id) : undefined;
+      const id = labelIdRef.current;
+      const city = id ? byId.get(id) : undefined;
       if (!city) {
         if (el.dataset.show !== 'false') el.dataset.show = 'false';
         return;
@@ -144,7 +165,6 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
       const dt = last ? Math.min(64, t - last) : 16;
       last = t;
       if (!introStart) introStart = t;
-      const act = activeRef.current;
 
       if (st.anim) {
         const k = Math.min(1, (t - st.anim.start) / ROTATE_MS);
@@ -153,7 +173,7 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
         st.theta = st.anim.fromTheta + (st.anim.toTheta - st.anim.fromTheta) * e;
         if (k >= 1) st.anim = null;
       } else if (!st.dragging) {
-        const holding = act !== null || st.hovering;
+        const holding = regionRef.current !== null || labelIdRef.current !== null || st.hovering;
         if (!holding) st.phi += AUTO_SPEED * dt;
         if (st.vel) {
           st.phi += st.vel;
@@ -163,9 +183,15 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
         if (!holding) st.theta += (GLOBE_VIEW.theta - st.theta) * Math.min(1, dt / 1200);
       }
 
-      const p = (t - introStart) / 1100;
-      if (p <= 1.1) {
-        globe.update({ phi: st.phi, theta: st.theta, arcs: arcsAt(Math.min(1, p)) });
+      const intro = (t - introStart) / 1100;
+      if (intro <= 1.1 || st.styleDirty) {
+        st.styleDirty = false;
+        globe.update({
+          phi: st.phi,
+          theta: st.theta,
+          arcs: arcsFor(regionRef.current, Math.min(1, intro)),
+          markers: markersFor(regionRef.current),
+        });
       } else {
         globe.update({ phi: st.phi, theta: st.theta });
       }
@@ -190,7 +216,7 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
       cancelAnimationFrame(raf);
     };
 
-    // Pause when the hero is off-screen or the tab is hidden.
+    // Pause when the globe is off-screen or the tab is hidden.
     const io = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       if (inView) start();
@@ -275,9 +301,8 @@ export default function WebGLGlobe({ active, labelRef, onPointCity, onReady }: P
 
     const endDrag = (e: PointerEvent, cancelled: boolean) => {
       if (!down || e.pointerId !== down.id) return;
-      if (!down.moved && !cancelled) {
-        const id = cityAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30);
-        callbacks.current.onPointCity(id, 'tap');
+      if (!down.moved && !cancelled && e.pointerType !== 'mouse') {
+        callbacks.current.onPointCity(cityAt(e.clientX, e.clientY, 30), 'tap');
       }
       if (e.timeStamp - lastT > 80) st.vel = 0;
       st.dragging = false;

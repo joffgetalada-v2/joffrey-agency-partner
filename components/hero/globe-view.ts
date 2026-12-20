@@ -7,3 +7,6 @@ export const GLOBE_MARKER_ELEVATION = 0.02;
 export const GLOBE_ARC_HEIGHT = 0.22;
 
 export const GLOBE_MARKERS: ReadonlyArray<{ id: string; x: number; y: number; visible: boolean }> = [{"id":"cebu","x":713.1,"y":508.6,"visible":true},{"id":"london","x":245,"y":185.8,"visible":true},{"id":"manchester","x":256.7,"y":175.4,"visible":true},{"id":"sydney","x":792.4,"y":762.9,"visible":true},{"id":"melbourne","x":758.6,"y":790,"visible":true},{"id":"auckland","x":825.5,"y":748.7,"visible":false},{"id":"new-york","x":424.8,"y":169.6,"visible":false}];
+
+/** Globe journey: the view for each panel (UK and Europe, Australia and NZ, the US). */
+export const GLOBE_REGION_VIEWS: Readonly<Record<'uk' | 'anz' | 'us', { phi: number; theta: number }>> = {"uk":{"phi":-3.066978,"theta":0.658732},"anz":{"phi":-3.990544,"theta":-0.180849},"us":{"phi":-4.458642,"theta":0.85}};

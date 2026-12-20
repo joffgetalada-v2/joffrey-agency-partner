@@ -1,7 +1,8 @@
 // "Ways to work together" cards.
 //
-// Prices: leave `price` as an empty string to show "Ask for a quote".
-// Fill it with plain text when you are ready, for example "From £X" or "AUD X / month".
+// Prices: leave `price` as an empty string and the card shows only its button.
+// Fill it with plain text when you are ready, for example "£450" or "AUD 600 / month":
+// the card then shows "From £450".
 
 export type Offer = {
   id: string;
