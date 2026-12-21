@@ -2,7 +2,9 @@
 //
 // Prices: leave `price` as an empty string and the card shows only its button.
 // Fill it with plain text when you are ready, for example "£450" or "AUD 600 / month":
-// the card then shows "From £450".
+// the card then shows "From £450". Anything from the first " for " on (as in
+// "US$700/month for 20 hours") shows on a second, smaller line under the amount.
+// Keep the FAQ answer "What do you charge?" in content/faq.ts in step with these.
 
 export type Offer = {
   id: string;
@@ -25,7 +27,7 @@ export const offers: Offer[] = [
       'QA on mobile and desktop',
       'Handover notes in your ticket',
     ],
-    price: '',
+    price: 'US$99',
     cta: 'Ask about a paid trial ticket',
   },
   {
@@ -38,7 +40,7 @@ export const offers: Offer[] = [
       'Preview theme or staging review before anything ships',
       'White-label: your client only sees your agency',
     ],
-    price: '',
+    price: 'US$700/month for 20 hours',
     cta: 'Ask about a monthly retainer',
   },
   {
@@ -51,7 +53,7 @@ export const offers: Offer[] = [
       'Checks on mobile and desktop',
       'A short note on what was wrong and what changed',
     ],
-    price: '',
+    price: 'US$199 for up to 5 small fixes',
     cta: 'Ask about the Shopify Fix Pack',
   },
   {
@@ -64,7 +66,7 @@ export const offers: Offer[] = [
       'Small, tested releases that protect carts, filters and menus',
       'Before-and-after checks on mobile and desktop',
     ],
-    price: '',
+    price: 'US$600',
     cta: 'Ask about the Speed Sprint',
   },
   {
@@ -77,7 +79,7 @@ export const offers: Offer[] = [
       'Klaviyo and app tracking checked where relevant',
       'Checks after the fixes go live',
     ],
-    price: '',
+    price: 'US$300',
     cta: 'Ask about the Tracking Audit + Fix',
   },
 ];

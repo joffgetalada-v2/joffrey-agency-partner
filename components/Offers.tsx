@@ -3,8 +3,33 @@ import { mailto } from '@/config/site';
 import { offers } from '@/content/offers';
 import { Words } from '@/components/Words';
 
-/** "£450" -> "From £450". Tolerates a price that already starts with "From". */
-const fromPrice = (price: string) => `From ${price.trim().replace(/^from\s+/i, '')}`;
+/**
+ * "US$700/month for 20 hours" -> amount "From US$700/month", note "for 20 hours".
+ * The note goes on its own smaller line, so a long price never wraps badly.
+ * Tolerates a price that already starts with "From".
+ */
+function splitPrice(price: string) {
+  const text = price.trim().replace(/^from\s+/i, '');
+  const at = text.search(/\sfor\s/);
+  return at < 0
+    ? { amount: `From ${text}`, note: '' }
+    : { amount: `From ${text.slice(0, at)}`, note: text.slice(at + 1) };
+}
+
+function OfferPrice({ price }: { price: string }) {
+  const { amount, note } = splitPrice(price);
+  return (
+    <p className="offer-price">
+      <span className="offer-amount">{amount}</span>
+      {note ? (
+        <>
+          {' '}
+          <span className="offer-note">{note}</span>
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 export function Offers() {
   const allQuote = offers.every((offer) => !offer.price.trim());
@@ -38,7 +63,7 @@ export function Offers() {
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              {offer.price.trim() ? <p className="offer-price">{fromPrice(offer.price)}</p> : null}
+              {offer.price.trim() ? <OfferPrice price={offer.price} /> : null}
               <a className="btn btn-ghost" href={mailto(offer.name)}>
                 {offer.cta}
               </a>

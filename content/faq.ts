@@ -1,4 +1,5 @@
-// FAQ copy. Facts only from the CV and the build brief: no payment terms,
+// FAQ copy. Facts only from the CV and Joffrey's briefs (prices from
+// prices-prompt.md, in step with content/offers.ts): no payment terms,
 // guarantees or refund policies.
 
 import { agencyHours } from '@/config/availability';
@@ -10,8 +11,7 @@ export const faqs: Faq[] = [
     id: 'rates',
     question: 'What do you charge?',
     answer: [
-      'It depends on the work. You can send a single ticket, book a package such as the Shopify Fix Pack or Speed Sprint, or set up a monthly retainer.',
-      'Prices aren’t listed because every store and ticket is different, so ask for a quote. I confirm the price or hours before I start.',
+      'Packages start at US$99 for a paid trial ticket, US$199 for a Shopify Fix Pack (up to 5 small fixes), US$300 for a Tracking Audit + Fix and US$600 for a Speed Sprint. A monthly retainer starts at US$700 for 20 hours. One-off tickets outside a package start at US$35 an hour. I confirm the exact price or hours before I start, so you can quote your client with confidence.',
     ],
   },
   {
