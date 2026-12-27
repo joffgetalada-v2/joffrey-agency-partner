@@ -1856,6 +1856,75 @@
   font-size: var(--step--1);
 }
 
+
+/* A standalone product sits below the recent work, separate from agency offers. */
+.product-feature-wrap {
+  margin-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+}
+
+.product-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 0.8rem + 2vw, 2.75rem);
+  align-items: center;
+  padding: clamp(1rem, 0.65rem + 1.5vw, 2rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.product-preview {
+  min-width: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.product-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.product-preview-caption,
+.product-feature-note {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.product-feature-copy {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.product-feature-copy h3 {
+  font-size: clamp(2.2rem, 1.5rem + 2vw, 3.5rem);
+}
+
+.product-feature-copy p:not(.kicker) {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.product-feature-link {
+  justify-self: start;
+}
+
+@media (min-width: 900px) {
+  .product-feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+}
+
+@media print {
+  .product-feature-wrap {
+    display: none;
+  }
+}
+
 @media (min-width: 1024px) {
   .gallery-track {
     --card-w: clamp(17rem, 23vw, 23rem);

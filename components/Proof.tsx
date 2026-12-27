@@ -98,6 +98,33 @@ export function Proof() {
           </span>
         </a>
       </div>
+      <div className="container product-feature-wrap">
+        <article className="product-feature" aria-labelledby="shoppable-gallery-title">
+          <div className="product-preview">
+            <Image
+              src="/work/shoppable-gallery-pro.webp"
+              width={1100}
+              height={711}
+              alt="Shoppable Gallery Pro demo storefront showing responsive art print tiles with prices and product links"
+              sizes="(min-width: 900px) min(44vw, 38rem), calc(100vw - 4rem)"
+              loading="lazy"
+            />
+            <p className="product-preview-caption">Demo storefront · Shoppable Gallery Pro</p>
+          </div>
+          <div className="product-feature-copy">
+            <p className="kicker">Reusable Shopify sections</p>
+            <h3 id="shoppable-gallery-title" className="display h2">Shoppable Gallery Pro</h3>
+            <p>
+              A standalone Liquid section I built for product galleries and lookbooks. It includes responsive layouts,
+              product links, optional prices and badges, with no monthly app subscription.
+            </p>
+            <p className="product-feature-note">Tested on Dawn and Horizon · US$9 one-time · Single-store licence</p>
+            <a className="text-link product-feature-link" href="https://payhip.com/ShoppableGalleryPro">
+              Explore Shoppable Gallery Pro <ArrowUpRight />
+            </a>
+          </div>
+        </article>
+      </div>
     </section>
   );
 }
