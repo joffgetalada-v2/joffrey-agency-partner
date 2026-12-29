@@ -2533,3 +2533,56 @@
   font-size: var(--display-2);
 }
 
+
+/* Separate, capped small-business care plans; the agency offer grid is unchanged. */
+.maintenance-plans {
+  display: grid;
+  gap: clamp(0.75rem, 0.5rem + 0.8vw, 1.25rem);
+  list-style: none;
+}
+
+.maintenance-plan {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 1rem;
+  padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.maintenance-plan h3, .maintenance-terms h3 {
+  font-size: var(--step-2);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.maintenance-plan .btn {
+  width: 100%;
+  text-wrap: balance;
+}
+
+.maintenance-terms {
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--bg-sunk);
+}
+
+.maintenance-terms ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+  color: var(--muted);
+}
+
+@media (min-width: 720px) {
+  .maintenance-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  #website-care { display: none !important; }
+}

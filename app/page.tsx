@@ -3,6 +3,7 @@ import { HowItWorks } from '@/components/HowItWorks';
 import { Services } from '@/components/Services';
 import { Proof } from '@/components/Proof';
 import { Testimonials } from '@/components/Testimonials';
+import { WebsiteCare } from '@/components/WebsiteCare';
 import { Offers } from '@/components/Offers';
 import { Promises } from '@/components/Promises';
 import { AiNote } from '@/components/AiNote';
@@ -20,6 +21,7 @@ export default function Home() {
       <Proof />
       <Testimonials />
       <Offers />
+      <WebsiteCare />
       <Promises />
       <AiNote />
       <Faq />
