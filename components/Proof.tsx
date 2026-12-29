@@ -119,11 +119,30 @@ export function Proof() {
               product links, optional prices and badges, with no monthly app subscription.
             </p>
             <p className="product-feature-note">Tested on Dawn and Horizon · US$9 one-time · Single-store licence</p>
-            <a className="text-link product-feature-link" href="https://payhip.com/ShoppableGalleryPro">
+            <a className="text-link product-feature-link" href="https://payhip.com/b/tz3SP">
               Explore Shoppable Gallery Pro <ArrowUpRight />
             </a>
           </div>
         </article>
+        <article className="product-feature product-feature--compact" aria-labelledby="profit-calculator-title">
+          <div className="product-feature-copy">
+            <p className="kicker">Shopify planning tools</p>
+            <h3 id="profit-calculator-title" className="display">Shopify Profit &amp; Break-even Calculator</h3>
+            <p>
+              An editable Excel workbook to estimate per-order margin, break-even ROAS and monthly sales targets
+              from your own cost assumptions. For educational planning, not financial advice.
+            </p>
+            <p className="product-feature-note">US$7 one-time · Digital workbook (.xlsx)</p>
+          </div>
+          <a className="text-link product-feature-link" href="https://payhip.com/b/hvuEY">
+            View the calculator <ArrowUpRight />
+          </a>
+        </article>
+        <p className="product-store-link">
+          <a className="text-link" href="https://payhip.com/ShoppableGalleryPro">
+            Browse Joffrey’s Commerce Studio <ArrowUpRight />
+          </a>
+        </p>
       </div>
     </section>
   );
