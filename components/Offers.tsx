@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { mailto } from '@/config/site';
-import { offers } from '@/content/offers';
+import { offers, type Offer } from '@/content/offers';
 import { Words } from '@/components/Words';
 
 /**
@@ -16,18 +16,39 @@ function splitPrice(price: string) {
     : { amount: `From ${text.slice(0, at)}`, note: text.slice(at + 1) };
 }
 
-function OfferPrice({ price }: { price: string }) {
-  const { amount, note } = splitPrice(price);
+function OfferPrice({ offer }: { offer: Offer }) {
+  const { amount, note } = splitPrice(offer.price);
+  const notes = [note, offer.priceNote].filter((text): text is string => Boolean(text));
   return (
     <p className="offer-price">
       <span className="offer-amount">{amount}</span>
-      {note ? (
-        <>
+      {notes.map((text) => (
+        <Fragment key={text}>
           {' '}
-          <span className="offer-note">{note}</span>
-        </>
-      ) : null}
+          <span className="offer-note">{text}</span>
+        </Fragment>
+      ))}
     </p>
+  );
+}
+
+/** The list of what's included and, where a package has limits, what isn't. */
+function OfferScope({ offer }: { offer: Offer }) {
+  const list = (
+    <ul className="offer-includes" aria-label={`${offer.name} includes`}>
+      {offer.includes.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+  if (!offer.excludes) return list;
+  return (
+    <div className="offer-scope">
+      {list}
+      <p className="offer-excludes">
+        <strong>Not included:</strong> {offer.excludes}
+      </p>
+    </div>
   );
 }
 
@@ -47,10 +68,11 @@ export function Offers() {
           </p>
           {allQuote ? <p className="print-only print-note">Prices on request: ask for a quote.</p> : null}
         </div>
-        <ul className="offers">
+        <ul className="offers" suppressHydrationWarning>
           {offers.map((offer, i) => (
             <li
               key={offer.id}
+              id={offer.id}
               className="offer"
               style={{ '--i': i } as CSSProperties}
               data-reveal
@@ -58,13 +80,9 @@ export function Offers() {
             >
               <h3>{offer.name}</h3>
               <p className="offer-summary">{offer.summary}</p>
-              <ul className="offer-includes" aria-label={`${offer.name} includes`}>
-                {offer.includes.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              {offer.price.trim() ? <OfferPrice price={offer.price} /> : null}
-              <a className="btn btn-ghost" href={mailto(offer.name)}>
+              <OfferScope offer={offer} />
+              {offer.price.trim() ? <OfferPrice offer={offer} /> : null}
+              <a className="btn btn-ghost" href={mailto(offer.subject ?? offer.name)}>
                 {offer.cta}
               </a>
             </li>

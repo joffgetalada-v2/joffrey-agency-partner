@@ -3,17 +3,27 @@
 // Prices: leave `price` as an empty string and the card shows only its button.
 // Fill it with plain text when you are ready, for example "£450" or "AUD 600 / month":
 // the card then shows "From £450". Anything from the first " for " on (as in
-// "US$700/month for 20 hours") shows on a second, smaller line under the amount.
+// "US$700/month for 20 hours") shows on a second, smaller line under the amount,
+// and so does `priceNote`.
 // Keep the FAQ answer "What do you charge?" in content/faq.ts in step with these.
+//
+// A card's id is also its anchor: the notice under the header links to
+// #script-tag-rescue.
 
 export type Offer = {
   id: string;
   name: string;
   summary: string;
   includes: string[];
+  /** What the package leaves out. Shown under the list as "Not included: …". */
+  excludes?: string;
   price: string;
+  /** A second price level, on its own smaller line, e.g. 'From US$500 with …'. */
+  priceNote?: string;
   /** Button text, e.g. 'Ask about the Speed Sprint'. */
   cta: string;
+  /** Subject of the email the button starts. Leave it out to use the card's name. */
+  subject?: string;
 };
 
 export const offers: Offer[] = [
@@ -29,6 +39,23 @@ export const offers: Offer[] = [
     ],
     price: 'US$99',
     cta: 'Ask about a paid trial ticket',
+  },
+  {
+    id: 'script-tag-rescue',
+    name: 'Script Tag and Tracking Rescue',
+    summary:
+      'Shopify stops loading script tags on storefronts on 1 March 2027. I find what your client’s store still loads that way, move it, and test it on a preview theme before the date.',
+    includes: [
+      'A written list of the script tags found and the app behind each one',
+      'App embeds switched on where the app already offers one',
+      'Custom scripts moved into the theme or a web pixel',
+      'Checks before and after, on mobile and desktop',
+    ],
+    excludes: 'rebuilding an app that no longer exists. I quote that separately.',
+    price: 'US$250 per store',
+    priceNote: 'From US$500 with GA4, GTM and Meta Pixel rebuilt',
+    cta: 'Ask about a script tag check',
+    subject: 'Script tag check',
   },
   {
     id: 'retainer',

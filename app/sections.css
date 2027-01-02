@@ -11,8 +11,9 @@
 
 .journey {
   --globe-size: min(100%, 60svh, 34rem);
+  --hero-gap: clamp(1.5rem, 4svh, 3rem);
   position: relative;
-  padding-top: calc(var(--header-h) + clamp(1.75rem, 5svh, 3.5rem));
+  padding-top: var(--header-h);
   padding-bottom: var(--section-y);
   overflow-x: clip;
   isolation: isolate;
@@ -29,9 +30,58 @@
   pointer-events: none;
 }
 
+/* The one-line notice under the header, a link to its offer card. It holds both
+   texts and shows one: the script in <head> sets .script-tags-stopped from the
+   visitor's own date before the first paint, so nothing flashes or shifts. */
+.notice {
+  border-bottom: 1px solid var(--night-line);
+  background: var(--night-raised);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.notice-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding-block: 0.55rem;
+  color: var(--paper);
+  text-decoration: none;
+  text-wrap: pretty;
+}
+
+.notice-link:hover span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.notice-after,
+.script-tags-stopped .notice-before {
+  display: none;
+}
+
+.script-tags-stopped .notice-after {
+  display: inline;
+}
+
+.notice-arrow {
+  flex: none;
+  color: var(--gold-light);
+}
+
+@media (min-width: 768px) {
+  .notice-link {
+    justify-content: center;
+  }
+}
+
 .journey-grid {
   display: grid;
   gap: clamp(2.5rem, 2rem + 2vw, 4rem);
+  margin-top: var(--hero-gap);
 }
 
 .hero-copy {
@@ -529,8 +579,11 @@
     min-height: calc(100svh - var(--header-h) - 16rem);
   }
 
+  /* The globe's panel starts right under the notice; the gap above the grid is
+     for the text beside it. */
   .journey-visual {
     align-self: stretch;
+    margin-top: calc(-1 * var(--hero-gap));
   }
 
   .journey-sticky {
@@ -2021,6 +2074,9 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--bg-raised);
+  /* A jump to a card (from the notice under the header) measures it while it is
+     still sliding into place, so leave room for that distance. */
+  scroll-margin-top: 1.5rem;
 }
 
 .offer h3 {
@@ -2060,8 +2116,28 @@
   background: var(--gold);
 }
 
-/* The price: the amount in the display face, and anything after "for" on its
-   own smaller line, so a long price never wraps mid-phrase. */
+/* A package with limits: its list, then what isn't included. */
+.offer-scope {
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.offer-excludes {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.offer-excludes strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* The price: the amount in the display face, and anything after "for" or a
+   second price level on its own smaller line, so a long price never wraps
+   mid-phrase. */
 .offer-price {
   display: grid;
   gap: 0.15rem;
@@ -2080,6 +2156,10 @@
   color: var(--muted);
   font-size: var(--step--1);
   line-height: 1.4;
+}
+
+.offer .offer-note {
+  text-wrap: balance;
 }
 
 .offer .btn {
@@ -2128,12 +2208,18 @@
 }
 
 /* Phones: the cards stack. Each sticks under the header and the next one
-   slides over it. Only when a whole card fits on screen. */
+   slides over it. Only when a whole card fits on screen: the script in
+   components/EnhanceScript.tsx measures them and sets .is-list when one doesn't. */
 @media (max-width: 719.98px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .offer {
+  .js .offer {
     position: sticky;
     top: calc(var(--header-h) + 0.75rem + var(--i, 0) * 0.65rem);
     box-shadow: 0 -14px 30px -26px rgba(21, 21, 19, 0.5);
+  }
+
+  .js .is-list .offer {
+    position: static;
+    box-shadow: none;
   }
 }
 
@@ -2143,28 +2229,10 @@
   }
 }
 
+/* Six cards: two full rows of three. */
 @media (min-width: 1100px) {
   .offers {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .offer {
-    grid-column: span 2;
-  }
-
-  .offer:nth-child(4) {
-    grid-column: 2 / span 2;
-  }
-}
-
-@media (min-width: 1500px) {
-  .offers {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .offer,
-  .offer:nth-child(4) {
-    grid-column: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

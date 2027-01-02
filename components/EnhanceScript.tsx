@@ -1,3 +1,5 @@
+import { scriptTagNotice } from '@/content/notice';
+
 // A few kilobytes of plain JavaScript, inlined at the end of <body>, for the
 // scroll effects. No library and no scroll-jacking: the page scrolls natively
 // and this only reads where it is.
@@ -11,7 +13,8 @@
 //   (night or light theme, "Send me a ticket"), the reading-progress bar where
 //   CSS scroll timelines aren't supported, the globe journey's region in
 //   focus, the How it works scenes (--p), the pinned Recent work gallery and,
-//   on touch screens, the Services tile nearest the middle of the screen.
+//   on touch screens, the Services tile nearest the middle of the screen. It
+//   also checks that every offer card fits a phone's screen before they stack.
 // - Clicks: the Services example buttons and the FAQ's height animation.
 //
 // It runs before hydration and never changes text content. Every element it
@@ -19,7 +22,11 @@
 // shows at once in its final state: no pinning, no scrubbing, no tiles
 // opening by themselves.
 
-const HEAD_SCRIPT = `document.documentElement.classList.add('js')`;
+// Runs in <head>, before the first paint: marks that JavaScript is on, and from
+// the day Shopify stops script tags (midnight where the visitor is) switches the
+// notice under the header to its second text.
+const [year, month, day] = scriptTagNotice.changesOn.split('-').map(Number);
+const HEAD_SCRIPT = `(function(c){c.add('js');if(new Date()>=new Date(${year},${month - 1},${day}))c.add('script-tags-stopped')})(document.documentElement.classList)`;
 
 const ENHANCE_SCRIPT = `(function(){
 var d=document,w=window,root=d.documentElement;
@@ -58,6 +65,8 @@ var gal=d.querySelector('[data-gallery]');
 var gSticky=gal&&gal.querySelector('.gallery-sticky');
 var track=gal&&gal.querySelector('.gallery-track');
 var tiles=all('.tile');
+var offers=d.querySelector('.offers');
+var cards=offers?all('.offer',offers):[];
 
 var M={vh:0,hh:64,max:1,nights:[],ctaAt:0};
 var J={on:false,at:[],region:null};
@@ -106,6 +115,9 @@ else if(stage){stage.style.removeProperty('--P');scenes.forEach(function(sc,j){s
 /* Services on touch screens: the tile nearest the middle of the screen shows its example. */
 T.on=touch&&!reduce&&!T.user&&tiles.length>0;
 if(T.on)T.c=tiles.map(function(t){return top(t)+t.offsetHeight/2;});
+/* Phones: the offer cards stack. If one is taller than the screen, the next would
+   cover its button before it was ever seen, so they make a plain list instead. */
+if(offers)offers.classList.toggle('is-list',cards.some(function(c){return c.offsetHeight+(parseFloat(w.getComputedStyle(c).top)||0)>M.vh;}));
 update(true);
 }
 

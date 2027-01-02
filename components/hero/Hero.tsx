@@ -1,6 +1,7 @@
 import { site, siteUrl } from '@/config/site';
 import { agencyHours } from '@/config/availability';
 import { ArrowRight } from '@/components/icons';
+import { ScriptTagNotice } from '@/components/ScriptTagNotice';
 import { Words } from '@/components/Words';
 import { LocalTime, TimezoneBand } from '@/components/TimezoneBand';
 import { HeroGlobe } from './HeroGlobe';
@@ -28,6 +29,7 @@ export function Hero() {
       suppressHydrationWarning
     >
       <div className="hero-bg" aria-hidden="true" />
+      <ScriptTagNotice />
       <div className="container journey-grid">
         <div className="print-only print-letterhead">
           <p className="print-name">{site.name}</p>

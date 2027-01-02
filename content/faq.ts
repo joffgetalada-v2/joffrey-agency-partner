@@ -1,6 +1,6 @@
-// FAQ copy. Facts only from the CV and Joffrey's briefs (prices from
-// prices-prompt.md, in step with content/offers.ts): no payment terms,
-// guarantees or refund policies.
+// FAQ copy. Facts only from the CV and Joffrey's briefs (prices in step with
+// content/offers.ts; the 1 March 2027 date is Shopify's, see content/notice.ts):
+// no payment terms, guarantees or refund policies.
 
 import { agencyHours } from '@/config/availability';
 
@@ -11,7 +11,14 @@ export const faqs: Faq[] = [
     id: 'rates',
     question: 'What do you charge?',
     answer: [
-      'Packages start at US$99 for a paid trial ticket, US$199 for a Shopify Fix Pack (up to 5 small fixes), US$300 for a Tracking Audit + Fix and US$600 for a Speed Sprint. A monthly retainer starts at US$700 for 20 hours. One-off tickets outside a package start at US$35 an hour. I confirm the exact price or hours before I start, so you can quote your client with confidence.',
+      'Packages start at US$99 for a paid trial ticket, US$199 for a Shopify Fix Pack (up to 5 small fixes), US$250 per store for a Script Tag and Tracking Rescue (from US$500 with GA4, GTM and Meta Pixel rebuilt), US$300 for a Tracking Audit + Fix and US$600 for a Speed Sprint. A monthly retainer starts at US$700 for 20 hours. One-off tickets outside a package start at US$35 an hour. I confirm the exact price or hours before I start, so you can quote your client with confidence.',
+    ],
+  },
+  {
+    id: 'script-tags',
+    question: 'What happens to my clients’ stores on 1 March 2027?',
+    answer: [
+      'Anything an app still loads through a script tag stops loading, unless the app’s maker moves it or someone replaces it. I can check a public store without a login. I only need store access for the fix and for checking purchase tracking.',
     ],
   },
   {
