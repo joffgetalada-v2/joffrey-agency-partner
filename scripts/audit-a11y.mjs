@@ -212,6 +212,8 @@ function contrastPass() {
     ['paper-muted on hero glow', '#b9b4a8', heroGlow, 4.5],
     ['gold-light on night', '#d6b46f', night, 4.5],
     ['gold-light on hero glow', '#d6b46f', heroGlow, 4.5],
+    ['paper on notice', '#f4f0e7', '#1e1e1b', 4.5],
+    ['gold-light on notice', '#d6b46f', '#1e1e1b', 4.5],
     ['ink on gold-light button', '#151513', '#d6b46f', 4.5],
     ['paper on ink button', '#f4f0e7', '#151513', 4.5],
   ];

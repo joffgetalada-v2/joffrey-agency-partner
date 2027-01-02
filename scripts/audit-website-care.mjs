@@ -15,7 +15,7 @@ try {
       assert.ok(text.includes(phrase), phrase);
     }
     assert.equal(await section.locator('a[href^="mailto:"]').count(), 2);
-    assert.equal(await page.locator('#work-together .offer').count(), 5);
+    assert.equal(await page.locator('#work-together .offer').count(), 6);
     assert.ok(await page.locator('a[href="https://payhip.com/b/tz3SP"]').count());
     assert.ok(await section.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     await page.emulateMedia({ media: 'print' });

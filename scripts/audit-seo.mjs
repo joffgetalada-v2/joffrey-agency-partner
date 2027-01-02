@@ -1,8 +1,10 @@
 // SEO audit: title, description, canonical, sharing tags, icons, manifest,
-// headings and landmarks, sitemap, robots, OG images, JSON-LD, security
-// headers, the custom 404, and no third-party scripts.
+// headings and landmarks, sitemap, robots, OG images, JSON-LD (its packages are
+// the ones in content/offers.ts), security headers, the custom 404, and no
+// third-party scripts.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { offers } from '../content/offers.ts';
 import { launchBrowser } from './lib/browser.mjs';
 import { BASE_URL, ensureServer } from './lib/server.mjs';
 
@@ -173,6 +175,9 @@ try {
     for (const topic of ['Shopify', 'Shopify Plus', 'Liquid', 'theme development', 'migrations', 'Core Web Vitals', 'GA4', 'Google Tag Manager']) {
       expect(knows.toLowerCase().includes(topic.toLowerCase()), `knowsAbout lacks ${topic}`);
     }
+    const listed = (service.hasOfferCatalog?.itemListElement ?? []).map((offer) => `${offer.itemOffered?.name}: ${offer.itemOffered?.description}`);
+    const packages = offers.map((offer) => `${offer.name}: ${offer.summary}`);
+    expect(JSON.stringify(listed) === JSON.stringify(packages), `hasOfferCatalog doesn't match content/offers.ts: ${listed.join(' | ')}`);
   }
   const sameAs = JSON.stringify([person?.sameAs, service?.sameAs]);
   for (const host of ['linkedin.com', 'github.com', 'upwork.com', 'portfolio-lyart-tau-55.vercel.app']) expect(sameAs.includes(host), `sameAs lacks ${host}`);

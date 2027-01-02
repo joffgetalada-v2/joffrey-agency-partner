@@ -13,7 +13,7 @@
 //    opens by itself at a time, without taking focus;
 //  - with reduced motion everything shows at once, finished, and nothing is
 //    pinned or opens by itself;
-//  - the page is no taller than before the scroll upgrade.
+//  - the page is no taller than its limit (MAX_HEIGHT): effects must not add length.
 // Screenshots at several scroll positions go to audit/scroll/ (not in git).
 //
 //   node scripts/audit-scroll.mjs
@@ -24,8 +24,12 @@ import { launchBrowser } from './lib/browser.mjs';
 import { BASE_URL, ensureServer } from './lib/server.mjs';
 
 const OUT_DIR = join('audit', 'scroll');
-// Page heights before the scroll upgrade (production build of bf2bb42, 20 Dec 2026).
-const BASELINE = { '1440x900': 12307, '390x844': 15591 };
+// The tallest the page may be, in px. The scroll upgrade had to keep the page no
+// longer than it was before (12307 and 15591 px on 20 Dec 2026). Content added
+// since then, the website care plans, the product card and the Script Tag and
+// Tracking Rescue package, brought it to 13408 and 17945 px on 2 Jan 2027.
+// Raise these only for new content, never for an effect.
+const MAX_HEIGHT = { '1440x900': 13450, '390x844': 18000 };
 const VIEWPORTS = [
   { w: 390, h: 844, phone: true },
   { w: 1440, h: 900 },
@@ -287,10 +291,10 @@ async function runCase(browser, vp, mode) {
   if (vp.phone && mode === 'normal' && maxOpen === 0) problems.push('on a touch screen no Services tile opened by itself');
   if (focusTaken) problems.push(`focus moved while scrolling, to ${focusTaken}`);
 
-  // Page length against the start.
-  const baseline = BASELINE[name];
-  if (pageHeight !== height0) problems.push(`page height changed while scrolling: ${height0} to ${pageHeight} px`);
-  if (baseline && pageHeight > baseline) problems.push(`page is taller than before the upgrade: ${pageHeight} > ${baseline} px`);
+  // Page length: steady while scrolling (1 px is rounding) and within its limit.
+  const limit = MAX_HEIGHT[name];
+  if (Math.abs(pageHeight - height0) > 1) problems.push(`page height changed while scrolling: ${height0} to ${pageHeight} px`);
+  if (limit && pageHeight > limit) problems.push(`page is taller than its limit: ${pageHeight} > ${limit} px`);
 
   // Screenshots at even scroll positions, reached by scrolling gradually.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -318,8 +322,7 @@ async function runCase(browser, vp, mode) {
     viewport: name,
     mode,
     pageHeight,
-    baseline: baseline ?? null,
-    change: baseline ? `${(((pageHeight - baseline) / baseline) * 100).toFixed(1)}%` : null,
+    limit: limit ?? null,
     regions,
     storySteps: steps,
     pins,
@@ -347,7 +350,7 @@ try {
       const result = await runCase(browser, vp, mode);
       results.push(result);
       const extra = [
-        `height ${result.pageHeight}${result.baseline ? ` (start ${result.baseline}, ${result.change})` : ''}`,
+        `height ${result.pageHeight}${result.limit ? ` (limit ${result.limit})` : ''}`,
         result.regions.length ? `regions ${result.regions.join('>')}` : '',
         result.storySteps.length ? `steps ${result.storySteps.join('')}` : '',
         result.pins.gallery.applies ? 'gallery pinned' : `gallery ${result.gallery.swipe ?? 'row'}`,
