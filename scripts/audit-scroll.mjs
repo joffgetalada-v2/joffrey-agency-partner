@@ -200,6 +200,7 @@ async function runCase(browser, vp, mode) {
   const height0 = await page.evaluate(() => document.documentElement.scrollHeight);
   const step = Math.round(vp.h / 8);
   const samples = [await page.evaluate(sample)];
+  let paused = false;
   for (let guard = 0; guard < 2000; guard += 1) {
     const before = samples[samples.length - 1].y;
     await page.evaluate(scrollBy, step);
@@ -207,6 +208,14 @@ async function runCase(browser, vp, mode) {
     const s = await page.evaluate(sample);
     samples.push(s);
     if (s.y === before) break; // reached the bottom
+    // The gallery's row eases into place over 0.6 s. Once the gallery lets go,
+    // pause as a reader would, so the last card is judged where it ends up.
+    const g = s.gallery;
+    if (!paused && s.galleryPinned && g?.sticky && g.parentTop < g.stickyTop - 20 && g.top < g.stickyTop - 1.5) {
+      paused = true;
+      await page.waitForTimeout(700);
+      samples.push(await page.evaluate(sample));
+    }
   }
   await page.waitForTimeout(1500); // let the last reveals finish
   const end = await page.evaluate(sample);

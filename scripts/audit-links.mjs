@@ -14,9 +14,14 @@ const EMAIL = 'joffgetalada@gmail.com';
 // The site's own address (it isn't live until it's deployed): checked on the local server.
 const SITE_ORIGIN = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://joffrey-agency-partner.vercel.app').origin;
 const PDFS = ['/Joffrey-Getalada-CV.pdf', '/Joffrey-Getalada-Agency-Partner.pdf'];
+// Sites that turn scripts away. Their answer only shows that the site is there,
+// not that the page is: open these links by hand now and then. Payhip, for one,
+// gives the same 403 for a product that doesn't exist.
+const cloudflareWall = (status, headers) => status === 403 && /challenge|cloudflare/i.test(`${headers.get('cf-mitigated')} ${headers.get('server')}`);
 const BOT_WALLS = {
   'www.linkedin.com': (status) => status === 999,
-  'www.upwork.com': (status, headers) => status === 403 && /challenge|cloudflare/i.test(`${headers.get('cf-mitigated')} ${headers.get('server')}`),
+  'www.upwork.com': cloudflareWall,
+  'payhip.com': cloudflareWall,
 };
 
 const problems = [];
